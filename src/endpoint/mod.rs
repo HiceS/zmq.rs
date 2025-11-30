@@ -37,6 +37,7 @@ pub enum Endpoint {
     // TODO: Add endpoints for the other transport variants
     Tcp(Host, Port),
     Ipc(Option<PathBuf>),
+    Ws(Host, Port),
 }
 
 impl Endpoint {
@@ -44,6 +45,7 @@ impl Endpoint {
         match self {
             Self::Tcp(_, _) => Transport::Tcp,
             Self::Ipc(_) => Transport::Ipc,
+            Self::Ws(_, _) => Transport::Ws,
         }
     }
 
@@ -91,6 +93,10 @@ impl FromStr for Endpoint {
                 let path: PathBuf = address.to_string().into();
                 Endpoint::Ipc(Some(path))
             }
+            Transport::Ws => {
+                let (host, port) = extract_host_port(address)?;
+                Endpoint::Ws(host, port)
+            }
         };
 
         Ok(endpoint)
@@ -109,6 +115,13 @@ impl fmt::Display for Endpoint {
             }
             Endpoint::Ipc(Some(path)) => write!(f, "ipc://{}", path.display()),
             Endpoint::Ipc(None) => write!(f, "ipc://????"),
+            Endpoint::Ws(host, port) => {
+                if let Host::Ipv6(_) = host {
+                    write!(f, "ws://[{}]:{}", host, port)
+                } else {
+                    write!(f, "ws://{}:{}", host, port)
+                }
+            }
         }
     }
 }
